@@ -16,6 +16,7 @@ import { ReviewReportComponent } from './components/review-report/review-report.
 import { RolesEditorComponent } from './components/roles-editor/roles-editor.component'
 import { RolesPreviewComponent } from './components/roles-preview/roles-preview.component'
 import { SaveStatusComponent } from './components/save-status/save-status.component'
+import { FixChangesComponent } from './components/fix-changes/fix-changes.component'
 import { VersionHistoryComponent } from './components/version-history/version-history.component'
 import { FracSortHeaderDirective } from './directives/sort-header.directive'
 import { FracStudioRoutingModule } from './frac-studio-routing.module'
@@ -40,6 +41,7 @@ import { ReviewerComponent } from './pages/reviewer/reviewer.component'
     LadderEditorComponent,
     ResearchEditorComponent,
     VersionHistoryComponent,
+    FixChangesComponent,
     DocumentUploadComponent,
     RuleChecksComponent,
     RolesPreviewComponent,

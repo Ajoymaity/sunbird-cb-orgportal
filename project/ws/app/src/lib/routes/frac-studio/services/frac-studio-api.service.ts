@@ -42,6 +42,10 @@ const API_END_POINTS = {
   FRAC_CHECK: (id: string) => `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/steps/check`,
   FRAC_EXPORT: (id: string) => `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/export.xlsx`,
   FRAC_VERSIONS: (id: string) => `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/versions`,
+  FRAC_CHANGE_UNDO: (id: string, changeId: string) =>
+    `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/changes/${encodeURIComponent(changeId)}/undo`,
+  FRAC_CHANGES_ACCEPT: (id: string) => `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/changes/accept`,
+  FRAC_LINK_SOURCES: (id: string) => `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/link-sources`,
   FRAC_RESTORE: (id: string, versionId: number) =>
     `${FRAC_STUDIO_BASE}/fracs/${encodeURIComponent(id)}/versions/${versionId}/restore`,
   REVIEWS: `${FRAC_STUDIO_BASE}/frac-reviews`,
@@ -134,6 +138,11 @@ export class FracStudioApiService {
     return this.http.post<{ jobId: string }>(API_END_POINTS.FRAC_STEP(id, step), body).pipe(map(res => res.jobId))
   }
 
+  /** Links existing activities to the source each comes from (a job); resolves to the job id to poll. */
+  linkSources(id: string): Observable<string> {
+    return this.http.post<{ jobId: string }>(API_END_POINTS.FRAC_LINK_SOURCES(id), {}).pipe(map(res => res.jobId))
+  }
+
   /** Starts the step-6 expert check; resolves to the job id to poll. */
   startCheck(id: string): Observable<string> {
     return this.http.post<{ jobId: string }>(API_END_POINTS.FRAC_CHECK(id), {}).pipe(map(res => res.jobId))
@@ -146,6 +155,16 @@ export class FracStudioApiService {
   /** Snapshots saved on step completion, newest first. */
   listVersions(id: string): Observable<FracVersion[]> {
     return this.http.get<{ versions: FracVersion[] }>(API_END_POINTS.FRAC_VERSIONS(id)).pipe(map(res => res.versions))
+  }
+
+  /** Puts one row Fix all changed back as it was; a version is saved first. Refused when the row was edited since. */
+  undoChange(id: string, changeId: string): Observable<Frac> {
+    return this.http.post<{ frac: Frac }>(API_END_POINTS.FRAC_CHANGE_UNDO(id, changeId), {}).pipe(map(res => res.frac))
+  }
+
+  /** Marks Fix all's changes as reviewed: `ids`, or all of them. */
+  acceptChanges(id: string, ids?: string[]): Observable<Frac> {
+    return this.http.post<{ frac: Frac }>(API_END_POINTS.FRAC_CHANGES_ACCEPT(id), ids?.length ? { ids } : {}).pipe(map(res => res.frac))
   }
 
   /** Rolls the FRAC back to a snapshot; the service snapshots the current state first. */

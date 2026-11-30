@@ -42,6 +42,13 @@ export interface FracResearch {
   origin?: { documents: ResearchField[], agent: ResearchField[] }
 }
 
+/** Where an activity comes from: a research source (with its link) or the team's uploaded document. */
+export interface FracActivityLink {
+  kind: 'source' | 'document'
+  title: string
+  url?: string
+}
+
 export interface FracActivity {
   code: string
   text: string
@@ -49,6 +56,8 @@ export interface FracActivity {
   source: string
   tier: string
   comp: string
+  /** The source it was linked to; absent when inferred or written before source links. */
+  link?: FracActivityLink
 }
 
 export interface FracRole {
@@ -119,6 +128,28 @@ export interface FracReport {
 }
 
 /** What the last "Fix all findings" did; the next expert check confirms what is really fixed. */
+/**
+ * One row Fix all changed: an activity's text or mapping, a competency's fields, or its ladder. `before` / `after`
+ * hold that row's fields (null where the row did not exist). Accept marks it reviewed; Undo puts it back.
+ */
+export interface FracChange {
+  /** "<kind>:<code>", e.g. "activity:A12". */
+  id: string
+  kind: 'activity' | 'competency' | 'ladder'
+  code: string
+  change: 'added' | 'changed' | 'removed'
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  status: 'open' | 'accepted' | 'undone'
+}
+
+/** What the last Fix all (or Fix on one finding) changed, row by row. */
+export interface FracChangeSet {
+  at: string
+  label: string
+  items: FracChange[]
+}
+
 /** What the feedback agent did on the last run with feedback or instructions (it reads the feedback first). */
 export interface FracFeedbackResult {
   at: string
@@ -177,6 +208,8 @@ export interface Frac {
   lastFix?: FracLastFix
   /** The last run with feedback or instructions: what the feedback agent changed and what it could not. */
   lastFeedback?: FracFeedbackResult
+  /** The rows the last Fix all changed, each to accept or undo. */
+  lastChanges?: FracChangeSet
   /**
    * Set by the service: when each step's content last changed (an edit, an AI run, a sheet upload) or was marked
    * checked. A step with output needs attention when an earlier step changed after it. Missing on older FRACs.

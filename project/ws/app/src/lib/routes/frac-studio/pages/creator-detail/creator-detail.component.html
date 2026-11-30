@@ -69,6 +69,15 @@
       </span>
     </div>
 
+    <!-- What Fix all changed, while rows are still to review: the list itself is on the Expert check tab -->
+    <div class="dirty" *ngIf="openChanges && tab !== 'check'" role="status">
+      <span>{{ frac.lastChanges?.label === 'Fix all findings' ? 'Fix all' : 'The fix' }} changed {{ frac.lastChanges?.items?.length }}
+        {{ frac.lastChanges?.items?.length === 1 ? 'row' : 'rows' }}; {{ openChanges }} to review.</span>
+      <span class="dirty-actions">
+        <button type="button" class="text-btn" (click)="tab = 'check'">Review the changes</button>
+      </span>
+    </div>
+
     <nav class="tabs" aria-label="FRAC sections">
       <button *ngFor="let t of tabs" type="button" class="tab" [class.active]="tab === t.key"
         [attr.aria-pressed]="tab === t.key" (click)="tab = t.key">{{ t.label }}</button>
@@ -178,6 +187,15 @@
           </div>
         </div>
         <ws-app-frac-rule-checks *ngIf="hasActivities" [checks]="quickChecksFor('roles')"></ws-app-frac-rule-checks>
+        <!-- Source links: activities written now are linked as they are written; older ones can be linked here -->
+        <div class="preview-bar" *ngIf="hasActivities && sourceLinks as links" role="status">
+          <span class="hint">{{ links.linked }} of {{ links.total }} activities linked to a source<ng-container
+              *ngIf="links.noTier">; {{ links.noTier }} with no source tier</ng-container>.</span>
+          <button type="button" class="btn-secondary small" *ngIf="(links.linked < links.total || links.noTier) && links.canLink"
+            (click)="linkSources()" [disabled]="!canRun" appDisableForViewOnly>Link sources</button>
+          <span class="hint" *ngIf="(links.linked < links.total || links.noTier) && links.canLink">About $0.01–0.03. Adds links
+            and fills empty source tiers; nothing else changes.</span>
+        </div>
         <ws-app-frac-roles-editor [roles]="frac.roles" [postings]="frac.postings"
           (rolesChange)="onRolesChange($event)"></ws-app-frac-roles-editor>
       </ng-container>
@@ -213,6 +231,8 @@
           findings may already be fixed. Re-run the check to see what is left. A download now is a draft.</div>
         <ws-app-frac-review-report *ngIf="frac.review" [report]="frac.review" [fixableCodes]="competencyCodes"
           [canFix]="canRun" [lastFix]="frac.lastFix || null" (fixFinding)="fixFinding($event)" (fixAll)="fixAllFindings()"></ws-app-frac-review-report>
+        <ws-app-frac-fix-changes [changes]="frac.lastChanges || null" [disabled]="!canRun || changeBusy"
+          (undo)="undoChange($event)" (accept)="acceptChanges($event)"></ws-app-frac-fix-changes>
       </div>
 
       <ws-app-frac-version-history *ngSwitchCase="'history'" [fracId]="frac.id" [refreshKey]="historyKey"
