@@ -152,6 +152,9 @@ export class CreatorDetailComponent implements OnInit, OnDestroy {
   /** The Roles box text sent with a mapping run, cleared from that box when the run finishes. */
   private mappingSentRoles = false
 
+  /** An Accept or Undo on Fix all's changes is in flight. */
+  changeBusy = false
+
   /** Text typed in each tab's feedback box: instructions for the next run, or feedback for Revise. */
   feedback: Record<FeedbackTab, string> = { research: '', roles: '', competencies: '', ladders: '', check: '' }
   loading = true
@@ -707,6 +710,71 @@ export class CreatorDetailComponent implements OnInit, OnDestroy {
 
   retrySave(): void {
     this.autosave.retry()
+  }
+
+  /**
+   * How many activities are linked to a source, how many have no source tier, and whether there is anything to link
+   * them to. "Link sources" also fills empty tiers from the linked source.
+   */
+  get sourceLinks(): { linked: number, total: number, noTier: number, canLink: boolean } | null {
+    const activities = this.frac?.roles.flatMap(r => r.activities) ?? []
+    if (!activities.length) {
+      return null
+    }
+    const canLink = !!this.frac?.research?.sources?.length || this.briefDocCount > 0
+    return {
+      linked: activities.filter(a => !!a.link).length,
+      total: activities.length,
+      noTier: activities.filter(a => !a.tier?.trim()).length,
+      canLink,
+    }
+  }
+
+  /** Links existing activities to their sources (a job; a version is saved first). */
+  linkSources(): void {
+    if (this.canRun) {
+      this.tab = 'roles'
+      this.startJob(this.api.linkSources(this.fracId), 'Linking sources could not be started.')
+    }
+  }
+
+  /** Fix all's changes not yet accepted or undone; the banner above the tabs shows while there are any. */
+  get openChanges(): number {
+    return this.frac?.lastChanges?.items.filter(c => c.status === 'open').length ?? 0
+  }
+
+  /** Puts one row Fix all changed back as it was (a version is saved first, so History can redo it). */
+  undoChange(changeId: string): void {
+    this.runChangeAction(this.api.undoChange(this.fracId, changeId), 'The change could not be undone.', true)
+  }
+
+  /** Marks Fix all's changes as reviewed: one row, or all open rows when `ids` is empty. */
+  acceptChanges(ids?: string[]): void {
+    this.runChangeAction(this.api.acceptChanges(this.fracId, ids), 'The changes could not be marked as reviewed.', false)
+  }
+
+  private runChangeAction(call: Observable<Frac>, failure: string, savesVersion: boolean): void {
+    if (!this.canRun || this.changeBusy) {
+      return
+    }
+    this.error = ''
+    this.changeBusy = true
+    this.subs.add(
+      call.subscribe({
+        next: frac => {
+          this.changeBusy = false
+          if (savesVersion) {
+            this.historyKey++
+          }
+          this.setFrac(frac)
+          this.quickRefresh.next()
+        },
+        error: err => {
+          this.changeBusy = false
+          this.error = apiErrorMessage(err, failure)
+        },
+      }),
+    )
   }
 
   onRestored(frac: Frac): void {

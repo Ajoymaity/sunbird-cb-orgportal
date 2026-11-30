@@ -155,6 +155,12 @@ export const FRAC_STUDIO_JOB_COPY: Record<string, { title: string, agents: strin
     agents: 'Agent',
     does: ['Writing L1–L5 with measurable verbs', 'Adding 2–4 assessable indicators per level', 'Checking clinical facts against national guidelines', 'Saving each batch as it finishes'],
   },
+  'link-sources': {
+    title: 'Linking activities to their sources',
+    agents: 'Agent',
+    does: ['Matching each activity to the research source or document it comes from', 'Filling empty source tiers from the linked source',
+      'Leaving inferred activities unlinked; wording, mapping and any tier already set stay'],
+  },
   check: {
     title: 'Running the expert check',
     agents: "Rule-based checks, then the agent's checklist",

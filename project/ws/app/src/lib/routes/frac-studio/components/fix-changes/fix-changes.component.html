@@ -1,0 +1,65 @@
+<section class="changes" *ngIf="set && total" aria-labelledby="fix-changes-title">
+  <div class="changes-head">
+    <div>
+      <h3 class="changes-title" id="fix-changes-title">What {{ set.label === 'Fix all findings' ? 'Fix all' : 'the fix' }} changed</h3>
+      <p class="changes-sub">{{ total }} {{ total === 1 ? 'change' : 'changes' }} ·
+        {{ openCount ? openCount + ' to review' : 'all reviewed' }}. Undo puts a row back as it was; a version is saved first.</p>
+    </div>
+    <ng-container *appHideForViewOnly>
+      <button type="button" class="btn-primary small" *ngIf="openCount" (click)="accept.emit(undefined)" [disabled]="disabled">
+        Accept all</button>
+    </ng-container>
+  </div>
+
+  <div class="filter" role="group" aria-label="Show">
+    <button type="button" class="filter-btn" [class.on]="filter === 'all'" [attr.aria-pressed]="filter === 'all'"
+      (click)="filter = 'all'">All ({{ total }})</button>
+    <button type="button" class="filter-btn" [class.on]="filter === 'open'" [attr.aria-pressed]="filter === 'open'"
+      (click)="filter = 'open'">To review ({{ openCount }})</button>
+  </div>
+
+  <ng-container *ngFor="let group of groups">
+  <div class="group" *ngIf="shown(group).length">
+    <div class="group-head">
+      <button type="button" class="group-toggle" (click)="toggle(group)" [attr.aria-expanded]="!isFolded(group)">
+        <span class="chevron" [class.folded]="isFolded(group)" aria-hidden="true">▾</span>
+        {{ group.title }}
+        ({{ group.open ? group.open + ' to review of ' + group.rows.length : 'all ' + group.rows.length + ' reviewed' }})
+      </button>
+      <ng-container *appHideForViewOnly>
+        <button type="button" class="group-accept" *ngIf="group.open" (click)="acceptGroup(group)" [disabled]="disabled">
+          Accept group</button>
+      </ng-container>
+    </div>
+    <ul class="rows" *ngIf="!isFolded(group)">
+      <li class="row" [class.decided]="row.change.status !== 'open'" *ngFor="let row of shown(group); trackBy: trackById">
+        <div class="row-head">
+          <span class="code">{{ row.change.code }}</span>
+          <span class="pill" [class.added]="row.change.change === 'added'" [class.removed]="row.change.change === 'removed'">
+            {{ changeNames[row.change.change] }}</span>
+          <span class="row-actions" *ngIf="row.change.status === 'open'; else decidedBadge">
+            <ng-container *appHideForViewOnly>
+              <button type="button" class="btn-secondary small" (click)="accept.emit([row.change.id])" [disabled]="disabled">Accept</button>
+              <button type="button" class="btn-secondary small" (click)="undo.emit(row.change.id)" [disabled]="disabled"
+                [attr.aria-label]="'Undo ' + row.change.code">Undo</button>
+            </ng-container>
+          </span>
+          <ng-template #decidedBadge>
+            <span class="status" [class.undone]="row.change.status === 'undone'">
+              {{ row.change.status === 'undone' ? 'Undone' : 'Accepted' }}</span>
+          </ng-template>
+        </div>
+        <dl class="lines">
+          <div class="line" *ngFor="let line of row.lines">
+            <dt>{{ line.field }}</dt>
+            <dd>
+              <span class="before" *ngIf="line.before"><span class="sr-only">Before: </span>{{ line.before }}</span>
+              <span class="after" *ngIf="line.after"><span class="sr-only">After: </span>{{ line.after }}</span>
+            </dd>
+          </div>
+        </dl>
+      </li>
+    </ul>
+  </div>
+  </ng-container>
+</section>
