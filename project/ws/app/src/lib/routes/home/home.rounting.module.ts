@@ -9,7 +9,6 @@ import { ApprovalsComponent } from './routes/approvals/approvals.component'
 import { WorkallocationComponent } from './routes/workallocation/workallocation.component'
 import { WelcomeComponent } from './routes/welcome/welcome.component'
 import { ConfigResolveService } from './resolvers/config-resolve.service'
-import { SelfAssessmentComponent } from './routes/self-assessment/self-assessment.component'
 import { EventDashboardComponent } from './routes/event-dashboard/event-dashboard.component'
 import { EventDetailsComponent } from './routes/event-details/event-details.component'
 import { EventOverviewComponent } from './routes/event-overview/event-overview.component'
@@ -47,10 +46,6 @@ const routes: Routes = [
       {
         path: 'workallocation',
         component: WorkallocationComponent,
-      },
-      {
-        path: 'self-assessment',
-        component: SelfAssessmentComponent,
       },
       {
         path: 'event-dashboard',

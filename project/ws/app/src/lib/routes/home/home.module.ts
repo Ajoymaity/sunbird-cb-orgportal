@@ -39,8 +39,6 @@ import { NgxPaginationModule } from 'ngx-pagination'
 import { UIAdminTableModule } from '../../head/work-allocation-table/ui-admin-table.module'
 import { WelcomeComponent } from './routes/welcome/welcome.component'
 // import { RainDashboardsModule } from '@sunbird-cb/rain-dashboards'
-import { SkillModule } from '../../../../../../../src/app/plugins/skill'
-import { SelfAssessmentComponent } from './routes/self-assessment/self-assessment.component'
 import { EventDashboardComponent } from './routes/event-dashboard/event-dashboard.component'
 import { EventDetailsComponent } from './routes/event-details/event-details.component'
 import { EventOverviewComponent } from './routes/event-overview/event-overview.component'
@@ -57,7 +55,6 @@ import { MatDatepickerModule } from '@angular/material/datepicker'
         ApprovalsComponent,
         WorkallocationComponent,
         WelcomeComponent,
-        SelfAssessmentComponent,
         EventDashboardComponent,
         EventDetailsComponent,
         EventOverviewComponent,
@@ -114,7 +111,6 @@ import { MatDatepickerModule } from '@angular/material/datepicker'
         UIAdminTableModule,
         // RainDashboardsModule,
         MatTableModule,
-        SkillModule,
     ],
     providers: [
         // CKEditorService,
