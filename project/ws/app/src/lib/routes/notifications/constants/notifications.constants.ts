@@ -2,8 +2,10 @@
 export const API_END_POINTS = {
   ORG_SEARCH: '/apis/proxies/v8/org/v1/search',
   COURSE_SEARCH: '/apis/proxies/v8/sunbirdigot/search',
-  // Entity search serves the Competency dropdown.
+  // Entity search serves the Certificate page's Competency dropdown (all competencies).
   ENTITY_SEARCH: '/apis/proxies/v8/entity/v1/search',
+  // Playlist search serves the Competency page's dropdown — an organisation's competencies are in its competency playlists.
+  PLAYLIST_SEARCH: '/apis/protected/v8/playlist/search',
   // Form read serves the Program dropdown — an organisation's programs are in its mobile app layout form.
   FORM_READ: '/apis/v1/form/read',
   // User search serves the Position dropdown (designations in users' profiles) and the Certificate Users dropdown.

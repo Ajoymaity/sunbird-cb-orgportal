@@ -165,10 +165,10 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
     })
     this.resetForm()
     this.loadOrganisations()
-    // Programs belong to an organisation, so they load when one is picked. Courses are searched on the server
-    // as the admin types; competencies are one short list loaded now.
+    // Programs and competencies belong to an organisation, so they load when one is picked. Courses are searched
+    // on the server as the admin types; the Certificate page's competencies are one short list loaded now.
     if (this.itemsNeedOrg) {
-      this.watchOrgForPrograms()
+      this.watchOrgForItems()
     } else if (this.searchesOnServer) {
       this.watchCourseSearch()
     } else {
@@ -184,6 +184,10 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
       this.imageFailed = false
       this.form.controls.imageUrl.setValue(this.selectedItem?.image || '')
     })
+    // A new Image URL gets a fresh load attempt in the preview, even if the previous one failed.
+    this.form.controls.imageUrl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.imageFailed = false
+    })
   }
 
   ngOnDestroy(): void {
@@ -197,6 +201,13 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
       return undefined
     }
     return this.items.find(i => i.identifier === id) || (this.pickedItem?.identifier === id ? this.pickedItem : undefined)
+  }
+
+  /** Picture in the preview card: the Image URL field when it holds a valid URL, else the selected item's own image. */
+  get previewImage(): string {
+    const control = this.form.controls.imageUrl
+    const url = control.value.trim()
+    return url && control.valid ? url : (this.selectedItem?.image || '')
   }
 
   /** Courses are too many to load at once, so the Course list is searched on the server. */
@@ -232,9 +243,9 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
     return `${this.form.controls.userIds.value.length} of ${this.users.length} selected`
   }
 
-  /** True for Program: its list depends on the selected organisation. */
+  /** True for Program and Competency: their lists depend on the selected organisation. */
   get itemsNeedOrg(): boolean {
-    return this.kind === 'program'
+    return this.kind === 'program' || this.kind === 'competency'
   }
 
   get selectedOrg(): NotificationOrg | undefined {
@@ -514,8 +525,8 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
     })
   }
 
-  /** Reloads the Program list each time the organisation changes. */
-  private watchOrgForPrograms(): void {
+  /** Reloads the Program / Competency list each time the organisation changes. */
+  private watchOrgForItems(): void {
     this.reloadOnOrgChange({
       clear: () => {
         this.form.controls.itemId.setValue('')
@@ -523,7 +534,9 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
         this.filteredItems = []
         this.itemSearch = ''
       },
-      load: orgId => this.notificationApi.getPrograms(orgId),
+      load: orgId => this.kind === 'competency'
+        ? this.notificationApi.getOrgCompetencies(orgId)
+        : this.notificationApi.getPrograms(orgId),
       apply: items => {
         this.items = items
         this.onSearch('item', this.itemSearch)
@@ -593,13 +606,12 @@ export class SendNotificationComponent implements OnInit, OnDestroy {
   }
 
   private loadItems(): void {
-    const sources: Record<Exclude<NotificationKind, 'program'>, () => Observable<NotificationItem[]>> = {
+    const sources: Record<Exclude<NotificationKind, 'program' | 'competency'>, () => Observable<NotificationItem[]>> = {
       course: () => this.notificationApi.getCourses().pipe(map(list => list.items)),
-      competency: () => this.notificationApi.getCompetencies(),
       // A certificate is for a competency, so the Certificate page lists competencies.
       certificate: () => this.notificationApi.getCompetencies(),
     }
-    const items$ = sources[this.kind as Exclude<NotificationKind, 'program'>]()
+    const items$ = sources[this.kind as Exclude<NotificationKind, 'program' | 'competency'>]()
     this.loadingItems = true
     this.itemsError = false
     items$.pipe(

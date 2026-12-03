@@ -12,9 +12,9 @@
   <!-- Selected item preview -->
   <div class="item-preview">
     <div class="item-image">
-      <img *ngIf="selectedItem?.image && !imageFailed" [src]="selectedItem?.image" [alt]="selectedItem?.name"
+      <img *ngIf="previewImage && !imageFailed" [src]="previewImage" [alt]="selectedItem?.name || 'Notification image'"
         (error)="imageFailed = true" />
-      <mat-icon *ngIf="!selectedItem?.image || imageFailed">{{ config.icon }}</mat-icon>
+      <mat-icon *ngIf="!previewImage || imageFailed">{{ config.icon }}</mat-icon>
     </div>
     <div class="item-name" [class.placeholder]="!selectedItem">
       {{ selectedItem?.name || 'No ' + config.itemLabel.toLowerCase() + ' selected' }}

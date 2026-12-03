@@ -65,6 +65,21 @@ interface EntitySearchResponse {
   result?: { entity?: EntitySearchItem[] }
 }
 
+/** One competency in a competency playlist's `dataSource.payload`. */
+interface PlaylistCompetency {
+  id?: string | number
+  name?: string
+}
+
+interface PlaylistSearchItem {
+  language?: string
+  dataSource?: { type?: string, payload?: unknown }
+}
+
+interface PlaylistSearchResponse {
+  result?: { playlist?: PlaylistSearchItem[] }
+}
+
 /** One program in the app layout form's `programConfig.programs`. */
 interface ProgramConfigItem {
   playlistConfigId?: string
@@ -232,7 +247,7 @@ export class NotificationApiService {
     )
   }
 
-  /** Competencies from the entity API — same source as the Playlist competency picker, sorted by name. */
+  /** All competencies from the entity API (Certificate page) — same source as the Playlist competency picker, sorted by name. */
   getCompetencies(language = 'en'): Observable<NotificationItem[]> {
     return this.searchEntities('Competency', language).pipe(
       map(entities => entities
@@ -244,6 +259,31 @@ export class NotificationApiService {
         }))
         .filter(c => !!c.identifier && !!c.name)
         .sort((a, b) => a.name.localeCompare(b.name))),
+    )
+  }
+
+  /**
+   * Competencies mapped to an organisation: every competency in its competency playlists (all roles and languages).
+   * `identifier` is the competency id — what the mobile app matches a competency notification against.
+   * A competency in several playlists is listed once, preferring its English name.
+   */
+  getOrgCompetencies(orgId: string): Observable<NotificationItem[]> {
+    const payload = { request: { filters: { orgId } } }
+    return this.http.post<PlaylistSearchResponse>(API_END_POINTS.PLAYLIST_SEARCH, payload).pipe(
+      map(res => {
+        const playlists = (res?.result?.playlist || [])
+          .filter(p => p?.dataSource?.type === 'competency' && Array.isArray(p.dataSource.payload))
+          .sort((a, b) => Number(b.language === 'en') - Number(a.language === 'en'))
+        const byId = new Map<string, NotificationItem>()
+        playlists.forEach(p => (p.dataSource?.payload as PlaylistCompetency[]).forEach(c => {
+          const identifier = String(c?.id ?? '').trim()
+          const name = String(c?.name || '').trim()
+          if (identifier && name && !byId.has(identifier)) {
+            byId.set(identifier, { identifier, name, image: NOTIFICATION_DEFAULT_LOGOS.COMPETENCY })
+          }
+        }))
+        return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name))
+      }),
     )
   }
 
@@ -370,7 +410,7 @@ export class NotificationApiService {
     const targets = req.positions.length
       ? req.positions.map(position => ({ position, topic: this.buildTopic(req.orgId, position) }))
       : [{ position: null, topic: this.buildTopic(req.orgId) }]
-    // Positions that clean up to the same topic (e.g. 'Bsc nursing' and 'Bsc_nursing') are sent once.
+    // Positions that clean up to the same topic (e.g. 'Bsc nursing' and 'BSC_Nursing') are sent once.
     const uniqueTargets = Array.from(new Map(targets.map(target => [target.topic, target])).values())
     return from(uniqueTargets).pipe(
       mergeMap(target => {
@@ -436,11 +476,12 @@ export class NotificationApiService {
 
   /**
    * Topic naming: `<orgId>` for the whole organisation, `<orgId>_<position>` for one position.
-   * Characters outside the FCM topic charset [a-zA-Z0-9-_.~%] are replaced with `_`.
+   * Must match the mobile app's subscription exactly: characters outside the FCM topic charset
+   * [a-zA-Z0-9-_.~%] become `_`, and the position is lowercased (e.g. `ANM/MPW` → `<orgId>_anm_mpw`).
    */
   private buildTopic(orgId: string, position?: string): string {
     const sanitize = (value: string) => value.trim().replace(/[^a-zA-Z0-9\-_.~%]/g, '_')
     const orgTopic = sanitize(orgId)
-    return position ? `${orgTopic}_${sanitize(position)}` : orgTopic
+    return position?.trim() ? `${orgTopic}_${sanitize(position).toLowerCase()}` : orgTopic
   }
 }
